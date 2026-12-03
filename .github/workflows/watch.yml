@@ -1,0 +1,33 @@
+name: Impro-Platz-Wächter
+
+on:
+  schedule:
+    # Alle 5 Minuten, nur in den UTC-Stunden 5-21. Das deckt 7-23 Uhr deutscher
+    # Zeit im Sommer UND Winter ab; die genaue Begrenzung auf 7-23 Uhr macht check.py.
+    - cron: "*/5 5-21 * * *"
+  workflow_dispatch:
+    inputs:
+      test_notification:
+        description: "Nur eine Testnachricht aufs Handy schicken"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: impro-watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Seite prüfen
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_NOTIFY: ${{ inputs.test_notification == true && '1' || '0' }}
+          SKIP_TIME_CHECK: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: python3 check.py
